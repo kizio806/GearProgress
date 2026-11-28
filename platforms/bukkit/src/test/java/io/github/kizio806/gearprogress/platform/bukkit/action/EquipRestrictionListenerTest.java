@@ -1,7 +1,9 @@
 package io.github.kizio806.gearprogress.platform.bukkit.action;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.kizio806.gearprogress.application.service.RestrictionQueryService;
@@ -11,6 +13,7 @@ import io.github.kizio806.gearprogress.core.model.tier.TierKey;
 import io.github.kizio806.gearprogress.platform.bukkit.testutil.MockBukkitSetup;
 import java.util.Set;
 import org.bukkit.Material;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDispenseArmorEvent;
@@ -231,5 +234,110 @@ class EquipRestrictionListenerTest {
     when(dispenseEvent.getTargetEntity()).thenReturn(stand);
     listener.onDispenseArmor(dispenseEvent);
     verify(dispenseEvent, org.mockito.Mockito.never()).setCancelled(true);
+  }
+
+  @Test
+  @DisplayName("Inventory click ignores non-player and bypassed viewers")
+  void testInventoryClickIgnoresNonPlayerAndBypass() {
+    InventoryClickEvent nonPlayerEvent = mock(InventoryClickEvent.class);
+    when(nonPlayerEvent.getWhoClicked()).thenReturn(mock(HumanEntity.class));
+
+    listener.onInventoryClick(nonPlayerEvent);
+
+    verifyNoInteractions(feedback, queryService);
+
+    InventoryClickEvent bypassEvent = mock(InventoryClickEvent.class);
+    Player bypassed = mock(Player.class);
+    when(bypassEvent.getWhoClicked()).thenReturn(bypassed);
+    when(feedback.canBypass(bypassed)).thenReturn(true);
+
+    listener.onInventoryClick(bypassEvent);
+
+    verify(bypassEvent, never()).setCancelled(true);
+  }
+
+  @Test
+  @DisplayName("Inventory click leaves empty and unrestricted armor cursor allowed")
+  void testInventoryClickAllowedCursor() {
+    InventoryClickEvent emptyEvent = mock(InventoryClickEvent.class);
+    Player player = mock(Player.class);
+    when(emptyEvent.getWhoClicked()).thenReturn(player);
+    when(feedback.canBypass(player)).thenReturn(false);
+    when(emptyEvent.getSlotType()).thenReturn(InventoryType.SlotType.ARMOR);
+    when(emptyEvent.getCursor()).thenReturn(null);
+
+    listener.onInventoryClick(emptyEvent);
+
+    verify(emptyEvent, never()).setCancelled(true);
+
+    InventoryClickEvent allowedEvent = mock(InventoryClickEvent.class);
+    ItemStack armor = mock(ItemStack.class);
+    TierKey key = TierKey.of(EquipmentCategory.ARMOR, "diamond");
+    when(allowedEvent.getWhoClicked()).thenReturn(player);
+    when(allowedEvent.getSlotType()).thenReturn(InventoryType.SlotType.ARMOR);
+    when(allowedEvent.getCursor()).thenReturn(armor);
+    when(allowedEvent.getClick()).thenReturn(ClickType.LEFT);
+    when(allowedEvent.isShiftClick()).thenReturn(false);
+    when(armor.getAmount()).thenReturn(1);
+    when(armor.getType()).thenReturn(Material.DIAMOND_CHESTPLATE);
+    when(queryService.isActionRestricted(key, RestrictionType.EQUIP)).thenReturn(false);
+
+    listener.onInventoryClick(allowedEvent);
+
+    verify(allowedEvent, never()).setCancelled(true);
+  }
+
+  @Test
+  @DisplayName("Inventory drag ignores non-player, bypass, and non-armor targets")
+  void testInventoryDragIgnoresNonRestrictedCases() {
+    InventoryDragEvent nonPlayerEvent = mock(InventoryDragEvent.class);
+    when(nonPlayerEvent.getWhoClicked()).thenReturn(mock(HumanEntity.class));
+    listener.onInventoryDrag(nonPlayerEvent);
+    verifyNoInteractions(feedback, queryService);
+
+    InventoryDragEvent bypassEvent = mock(InventoryDragEvent.class);
+    Player bypassed = mock(Player.class);
+    when(bypassEvent.getWhoClicked()).thenReturn(bypassed);
+    when(feedback.canBypass(bypassed)).thenReturn(true);
+    listener.onInventoryDrag(bypassEvent);
+    verify(bypassEvent, never()).setCancelled(true);
+
+    InventoryDragEvent nonArmorEvent = mock(InventoryDragEvent.class);
+    Player player = mock(Player.class);
+    when(nonArmorEvent.getWhoClicked()).thenReturn(player);
+    when(feedback.canBypass(player)).thenReturn(false);
+    when(nonArmorEvent.getRawSlots()).thenReturn(Set.of(12, 13));
+    listener.onInventoryDrag(nonArmorEvent);
+    verify(nonArmorEvent, never()).setCancelled(true);
+  }
+
+  @Test
+  @DisplayName("Dispense armor ignores non-player, bypass, and allowed cases")
+  void testDispenseArmorIgnoresNonRestrictedCases() {
+    BlockDispenseArmorEvent nonPlayerEvent = mock(BlockDispenseArmorEvent.class);
+    when(nonPlayerEvent.getTargetEntity()).thenReturn(mock(org.bukkit.entity.ArmorStand.class));
+    listener.onDispenseArmor(nonPlayerEvent);
+    verifyNoInteractions(feedback, queryService);
+
+    BlockDispenseArmorEvent bypassEvent = mock(BlockDispenseArmorEvent.class);
+    Player bypassed = mock(Player.class);
+    when(bypassEvent.getTargetEntity()).thenReturn(bypassed);
+    when(feedback.canBypass(bypassed)).thenReturn(true);
+    listener.onDispenseArmor(bypassEvent);
+    verify(bypassEvent, never()).setCancelled(true);
+
+    BlockDispenseArmorEvent allowedEvent = mock(BlockDispenseArmorEvent.class);
+    Player player = mock(Player.class);
+    ItemStack armor = mock(ItemStack.class);
+    TierKey key = TierKey.of(EquipmentCategory.ARMOR, "diamond");
+    when(allowedEvent.getTargetEntity()).thenReturn(player);
+    when(allowedEvent.getItem()).thenReturn(armor);
+    when(armor.getAmount()).thenReturn(1);
+    when(armor.getType()).thenReturn(Material.DIAMOND_CHESTPLATE);
+    when(feedback.canBypass(player)).thenReturn(false);
+    when(queryService.isActionRestricted(key, RestrictionType.EQUIP)).thenReturn(false);
+    listener.onDispenseArmor(allowedEvent);
+
+    verify(allowedEvent, never()).setCancelled(true);
   }
 }

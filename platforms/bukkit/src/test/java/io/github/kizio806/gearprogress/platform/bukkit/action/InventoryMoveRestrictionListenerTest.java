@@ -1,7 +1,9 @@
 package io.github.kizio806.gearprogress.platform.bukkit.action;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.kizio806.gearprogress.application.service.RestrictionQueryService;
@@ -223,5 +225,116 @@ class InventoryMoveRestrictionListenerTest {
 
     verify(event).setCancelled(true);
     verify(feedback).notifyRestricted(player, key, RestrictionType.INVENTORY_MOVE);
+  }
+
+  @Test
+  @DisplayName("Inventory click leaves allowed current, cursor, and hotbar items unchanged")
+  void testInventoryClickAllowedItems() {
+    InventoryClickEvent event = mock(InventoryClickEvent.class);
+    Player player = mock(Player.class);
+    ItemStack current = mock(ItemStack.class);
+    ItemStack cursor = mock(ItemStack.class);
+    org.bukkit.inventory.PlayerInventory inventory =
+        mock(org.bukkit.inventory.PlayerInventory.class);
+
+    when(event.getWhoClicked()).thenReturn(player);
+    when(feedback.canBypass(player)).thenReturn(false);
+    when(event.getCurrentItem()).thenReturn(current);
+    when(current.getAmount()).thenReturn(1);
+    when(current.getType()).thenReturn(Material.DIRT);
+    when(event.getCursor()).thenReturn(cursor);
+    when(cursor.getAmount()).thenReturn(1);
+    when(cursor.getType()).thenReturn(Material.STICK);
+    when(event.getClick()).thenReturn(org.bukkit.event.inventory.ClickType.NUMBER_KEY);
+    when(event.getHotbarButton()).thenReturn(-1, 2);
+    when(player.getInventory()).thenReturn(inventory);
+    when(inventory.getItem(2)).thenReturn(null);
+
+    listener.onInventoryClick(event);
+    listener.onInventoryClick(event);
+
+    verify(event, never()).setCancelled(true);
+  }
+
+  @Test
+  @DisplayName("Inventory drag ignores non-player, bypass, empty, and allowed cursor")
+  void testInventoryDragAllowedCases() {
+    InventoryDragEvent nonPlayerEvent = mock(InventoryDragEvent.class);
+    when(nonPlayerEvent.getWhoClicked()).thenReturn(mock(org.bukkit.entity.HumanEntity.class));
+    listener.onInventoryDrag(nonPlayerEvent);
+    verifyNoInteractions(feedback, queryService);
+
+    InventoryDragEvent bypassEvent = mock(InventoryDragEvent.class);
+    Player bypassed = mock(Player.class);
+    when(bypassEvent.getWhoClicked()).thenReturn(bypassed);
+    when(feedback.canBypass(bypassed)).thenReturn(true);
+    listener.onInventoryDrag(bypassEvent);
+    verify(bypassEvent, never()).setCancelled(true);
+
+    InventoryDragEvent allowedEvent = mock(InventoryDragEvent.class);
+    Player player = mock(Player.class);
+    ItemStack cursor = mock(ItemStack.class);
+    when(allowedEvent.getWhoClicked()).thenReturn(player);
+    when(feedback.canBypass(player)).thenReturn(false);
+    when(allowedEvent.getOldCursor()).thenReturn(null, cursor);
+    when(cursor.getAmount()).thenReturn(1);
+    when(cursor.getType()).thenReturn(Material.STICK);
+    listener.onInventoryDrag(allowedEvent);
+    listener.onInventoryDrag(allowedEvent);
+
+    verify(allowedEvent, never()).setCancelled(true);
+  }
+
+  @Test
+  @DisplayName("Drop item ignores bypass and allowed item")
+  void testDropItemAllowedCases() {
+    PlayerDropItemEvent bypassEvent = mock(PlayerDropItemEvent.class);
+    Player bypassed = mock(Player.class);
+    when(bypassEvent.getPlayer()).thenReturn(bypassed);
+    when(feedback.canBypass(bypassed)).thenReturn(true);
+    listener.onPlayerDropItem(bypassEvent);
+    verify(bypassEvent, never()).setCancelled(true);
+
+    PlayerDropItemEvent allowedEvent = mock(PlayerDropItemEvent.class);
+    Player player = mock(Player.class);
+    Item itemEntity = mock(Item.class);
+    ItemStack item = mock(ItemStack.class);
+    when(allowedEvent.getPlayer()).thenReturn(player);
+    when(allowedEvent.getItemDrop()).thenReturn(itemEntity);
+    when(itemEntity.getItemStack()).thenReturn(item);
+    when(item.getAmount()).thenReturn(1);
+    when(item.getType()).thenReturn(Material.DIAMOND_SWORD);
+    when(feedback.canBypass(player)).thenReturn(false);
+    listener.onPlayerDropItem(allowedEvent);
+
+    verify(allowedEvent, never()).setCancelled(true);
+  }
+
+  @Test
+  @DisplayName("Swap hands ignores bypass, empty, and allowed items")
+  void testSwapHandsAllowedCases() {
+    PlayerSwapHandItemsEvent bypassEvent = mock(PlayerSwapHandItemsEvent.class);
+    Player bypassed = mock(Player.class);
+    when(bypassEvent.getPlayer()).thenReturn(bypassed);
+    when(feedback.canBypass(bypassed)).thenReturn(true);
+    listener.onPlayerSwapHandItems(bypassEvent);
+    verify(bypassEvent, never()).setCancelled(true);
+
+    PlayerSwapHandItemsEvent allowedEvent = mock(PlayerSwapHandItemsEvent.class);
+    Player player = mock(Player.class);
+    ItemStack main = mock(ItemStack.class);
+    ItemStack off = mock(ItemStack.class);
+    when(allowedEvent.getPlayer()).thenReturn(player);
+    when(feedback.canBypass(player)).thenReturn(false);
+    when(allowedEvent.getMainHandItem()).thenReturn(null, main);
+    when(allowedEvent.getOffHandItem()).thenReturn(off);
+    when(main.getAmount()).thenReturn(1);
+    when(main.getType()).thenReturn(Material.DIAMOND_SWORD);
+    when(off.getAmount()).thenReturn(1);
+    when(off.getType()).thenReturn(Material.STICK);
+    listener.onPlayerSwapHandItems(allowedEvent);
+    listener.onPlayerSwapHandItems(allowedEvent);
+
+    verify(allowedEvent, never()).setCancelled(true);
   }
 }

@@ -112,6 +112,24 @@ class GearProgressSpigotPluginTest {
   }
 
   @Test
+  @DisplayName("onEnable fails gracefully when audience creation throws exception")
+  void testOnEnableFailsWhenAudienceCreationThrows() throws Exception {
+    GearProgressSpigotPlugin plugin =
+        createPluginInstance(
+            p -> {
+              throw new RuntimeException("Simulated Adventure audience failure");
+            },
+            (p, a) -> {
+              throw new AssertionError("Bootstrap must not be created");
+            });
+
+    plugin.onEnable();
+
+    assertNull(plugin.bootstrap());
+    assertNull(plugin.adventure());
+  }
+
+  @Test
   @DisplayName("onDisable handles exceptions thrown during disable gracefully")
   void testOnDisableHandlesException() throws Exception {
     BukkitAudiences mockAudiences = mock(BukkitAudiences.class);
