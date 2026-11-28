@@ -114,6 +114,46 @@ class GearProgressPluginTest {
   }
 
   @Test
+  @DisplayName("onEnable handles a factory returning null")
+  void testOnEnableHandlesNullBootstrap() throws Exception {
+    GearProgressPlugin plugin = createPluginInstance(p -> null);
+
+    plugin.onEnable();
+
+    assertNull(plugin.bootstrap());
+  }
+
+  @Test
+  @DisplayName("onEnable handles an exception from bootstrap lifecycle")
+  void testOnEnableHandlesBootstrapEnableFailure() throws Exception {
+    BukkitBootstrapLifecycle failingBootstrap =
+        new BukkitBootstrapLifecycle() {
+          @Override
+          public void onEnable() {
+            throw new RuntimeException("Simulated bootstrap enable failure");
+          }
+
+          @Override
+          public void onDisable() {}
+        };
+    GearProgressPlugin plugin = createPluginInstance(p -> failingBootstrap);
+
+    plugin.onEnable();
+
+    assertNotNull(plugin.bootstrap());
+  }
+
+  @Test
+  @DisplayName("onDisable is a no-op when plugin was never enabled")
+  void testOnDisableBeforeEnable() throws Exception {
+    GearProgressPlugin plugin = createPluginInstance(p -> null);
+
+    plugin.onDisable();
+
+    assertNull(plugin.bootstrap());
+  }
+
+  @Test
   @DisplayName("onDisable handles exceptions thrown during disable gracefully")
   void testOnDisableHandlesException() throws Exception {
     BukkitBootstrapLifecycle failingBootstrap =
