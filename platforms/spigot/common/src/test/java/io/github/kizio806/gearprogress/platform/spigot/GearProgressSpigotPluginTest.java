@@ -3,7 +3,9 @@ package io.github.kizio806.gearprogress.platform.spigot;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import io.github.kizio806.gearprogress.platform.bukkit.lifecycle.BukkitBootstrapLifecycle;
 import io.github.kizio806.gearprogress.platform.bukkit.testutil.MockBukkitSetup;
@@ -152,5 +154,93 @@ class GearProgressSpigotPluginTest {
     plugin.onEnable();
     plugin.onDisable();
     assertNull(plugin.bootstrap());
+  }
+
+  @Test
+  @DisplayName("onEnable handles null server and null pluginManager during failure")
+  void testOnEnableHandlesNullServerAndPluginManager() throws Exception {
+    GearProgressSpigotPlugin nullServerPlugin =
+        createPluginInstance(
+            p -> {
+              throw new RuntimeException("Simulated startup failure");
+            },
+            (p, a) -> null);
+    setField(JavaPlugin.class, nullServerPlugin, "server", null);
+    nullServerPlugin.onEnable();
+    assertNull(nullServerPlugin.bootstrap());
+
+    org.bukkit.Server mockServer = mock(org.bukkit.Server.class);
+    when(mockServer.getPluginManager()).thenReturn(null);
+    GearProgressSpigotPlugin nullPmPlugin =
+        createPluginInstance(
+            p -> {
+              throw new RuntimeException("Simulated startup failure");
+            },
+            (p, a) -> null);
+    setField(JavaPlugin.class, nullPmPlugin, "server", mockServer);
+    nullPmPlugin.onEnable();
+    assertNull(nullPmPlugin.bootstrap());
+  }
+
+  @Test
+  @DisplayName("onEnable handles exception when disablePlugin throws")
+  void testOnEnableHandlesDisablePluginException() throws Exception {
+    org.bukkit.Server mockServer = mock(org.bukkit.Server.class);
+    org.bukkit.plugin.PluginManager mockPm = mock(org.bukkit.plugin.PluginManager.class);
+    when(mockServer.getPluginManager()).thenReturn(mockPm);
+    org.mockito.Mockito.doThrow(new RuntimeException("Simulated disable failure"))
+        .when(mockPm)
+        .disablePlugin(any());
+
+    GearProgressSpigotPlugin plugin =
+        createPluginInstance(
+            p -> {
+              throw new RuntimeException("Simulated startup failure");
+            },
+            (p, a) -> null);
+    setField(JavaPlugin.class, plugin, "server", mockServer);
+
+    plugin.onEnable();
+    assertNull(plugin.bootstrap());
+  }
+
+  @Test
+  @DisplayName("cleanupResources handles scheduler cancelTasks exception")
+  void testCleanupHandlesSchedulerException() throws Exception {
+    org.bukkit.Server mockServer = mock(org.bukkit.Server.class);
+    org.bukkit.scheduler.BukkitScheduler mockScheduler =
+        mock(org.bukkit.scheduler.BukkitScheduler.class);
+    when(mockServer.getScheduler()).thenReturn(mockScheduler);
+    org.mockito.Mockito.doThrow(new RuntimeException("Simulated scheduler cancel failure"))
+        .when(mockScheduler)
+        .cancelTasks(any());
+
+    GearProgressSpigotPlugin plugin =
+        createPluginInstance(p -> mock(BukkitAudiences.class), (p, a) -> null);
+    setField(JavaPlugin.class, plugin, "server", mockServer);
+
+    plugin.onDisable();
+    assertNull(plugin.bootstrap());
+  }
+
+  @Test
+  @DisplayName("cleanupResources handles null server")
+  void testCleanupHandlesNullServer() throws Exception {
+    GearProgressSpigotPlugin plugin =
+        createPluginInstance(p -> mock(BukkitAudiences.class), (p, a) -> null);
+    setField(JavaPlugin.class, plugin, "server", null);
+
+    plugin.onDisable();
+    assertNull(plugin.bootstrap());
+  }
+
+  @Test
+  @DisplayName(
+      "Default and parameterized constructors throw IllegalStateException outside PluginClassLoader")
+  void testConstructorsRequirePluginClassLoader() {
+    org.junit.jupiter.api.Assertions.assertThrows(
+        IllegalStateException.class, GearProgressSpigotPlugin::new);
+    org.junit.jupiter.api.Assertions.assertThrows(
+        IllegalStateException.class, () -> new GearProgressSpigotPlugin(p -> null, (p, a) -> null));
   }
 }

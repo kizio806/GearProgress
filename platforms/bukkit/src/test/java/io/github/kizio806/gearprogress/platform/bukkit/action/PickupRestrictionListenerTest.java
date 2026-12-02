@@ -76,4 +76,59 @@ class PickupRestrictionListenerTest {
 
     verify(event, never()).setCancelled(true);
   }
+
+  @Test
+  @DisplayName("Non-player entity pickup returns immediately")
+  void testPickupNonPlayer() {
+    EntityPickupItemEvent event = mock(EntityPickupItemEvent.class);
+    org.bukkit.entity.Zombie zombie = mock(org.bukkit.entity.Zombie.class);
+
+    when(event.getEntity()).thenReturn(zombie);
+
+    listener.onEntityPickup(event);
+
+    verify(event, never()).setCancelled(true);
+    org.mockito.Mockito.verifyNoInteractions(feedback, queryService);
+  }
+
+  @Test
+  @DisplayName("Unclassified and unrestricted items are allowed to be picked up")
+  void testPickupUnclassifiedAndUnrestricted() {
+    EntityPickupItemEvent event = mock(EntityPickupItemEvent.class);
+    Player player = mock(Player.class);
+    Item itemEntity = mock(Item.class);
+    ItemStack stick = mock(ItemStack.class);
+    ItemStack ironSword = mock(ItemStack.class);
+
+    when(event.getEntity()).thenReturn(player);
+    when(feedback.canBypass(player)).thenReturn(false);
+    when(event.getItem()).thenReturn(itemEntity);
+
+    // Unclassified stick
+    when(itemEntity.getItemStack()).thenReturn(stick);
+    when(stick.getAmount()).thenReturn(1);
+    when(stick.getType()).thenReturn(Material.STICK);
+
+    listener.onEntityPickup(event);
+    verify(event, never()).setCancelled(true);
+
+    // Unrestricted iron sword
+    TierKey ironKey = TierKey.of(EquipmentCategory.WEAPONS, "iron");
+    when(itemEntity.getItemStack()).thenReturn(ironSword);
+    when(ironSword.getAmount()).thenReturn(1);
+    when(ironSword.getType()).thenReturn(Material.IRON_SWORD);
+    when(queryService.isActionRestricted(ironKey, RestrictionType.PICKUP)).thenReturn(false);
+
+    listener.onEntityPickup(event);
+    verify(event, never()).setCancelled(true);
+  }
+
+  @Test
+  @DisplayName("Constructor rejects null arguments")
+  void testConstructorNullChecks() {
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new PickupRestrictionListener(null, feedback));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new PickupRestrictionListener(queryService, null));
+  }
 }

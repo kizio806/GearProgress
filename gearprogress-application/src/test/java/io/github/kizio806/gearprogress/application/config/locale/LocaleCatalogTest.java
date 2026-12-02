@@ -41,4 +41,43 @@ class LocaleCatalogTest {
 
     assertEquals("Tier Diamond in Armor has unlocked!", formatted);
   }
+
+  @Test
+  void testPlaceholdersEdgeCases() {
+    LocaleCatalog catalog = LocaleCatalog.of(Map.of("msg", "Value is %val%"));
+
+    // null placeholders map
+    assertEquals("Value is %val%", catalog.message("msg", (Map<String, ?>) null));
+
+    // empty placeholders map
+    assertEquals("Value is %val%", catalog.message("msg", Map.of()));
+
+    // placeholders with null key or null value
+    java.util.Map<String, Object> mapWithNulls = new java.util.HashMap<>();
+    mapWithNulls.put(null, "ignored");
+    mapWithNulls.put("val", null);
+    mapWithNulls.put("other", "ok");
+    assertEquals("Value is %val%", catalog.message("msg", mapWithNulls));
+
+    mapWithNulls.put("val", 123);
+    assertEquals("Value is 123", catalog.message("msg", mapWithNulls));
+  }
+
+  @Test
+  void testKeysAndEnglishLocale() {
+    LocaleCatalog catalog = LocaleCatalog.of(Map.of("a", "1", "b", "2"));
+    assertEquals("en-US", LocaleCatalog.englishLocale());
+    assertEquals(java.util.Set.of("a", "b"), catalog.keys());
+  }
+
+  @Test
+  void testNullChecks() {
+    LocaleCatalog catalog = LocaleCatalog.of(Map.of("a", "1"));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> LocaleCatalog.of(null));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> catalog.message(null));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new LocaleCatalog(null, Map.of(), Map.of()));
+  }
 }

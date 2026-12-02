@@ -105,4 +105,29 @@ class BukkitResourceExtractorTest {
         NullPointerException.class,
         () -> BukkitResourceExtractor.extractDefaultResources(plugin, null));
   }
+
+  @Test
+  @DisplayName("Handles empty relative path where target parent is null")
+  void testExtractWithEmptyRelativePath() throws IOException {
+    Plugin plugin = mock(Plugin.class);
+    when(plugin.getLogger()).thenReturn(Logger.getLogger("TestLogger"));
+    when(plugin.getResource("config.yml"))
+        .thenReturn(new ByteArrayInputStream("test".getBytes(StandardCharsets.UTF_8)));
+    when(plugin.getResource("equipment.yml")).thenReturn(null);
+    when(plugin.getResource("timers.yml")).thenReturn(null);
+    when(plugin.getResource("storage.yml")).thenReturn(null);
+    when(plugin.getResource("locales/en-US.yml")).thenReturn(null);
+    when(plugin.getResource("locales/pl-PL.yml")).thenReturn(null);
+
+    Path createdFile = Path.of("config.yml");
+    boolean existedBefore = Files.exists(createdFile);
+    try {
+      BukkitResourceExtractor.extractDefaultResources(plugin, Path.of(""));
+      assertTrue(Files.exists(createdFile));
+    } finally {
+      if (!existedBefore) {
+        Files.deleteIfExists(createdFile);
+      }
+    }
+  }
 }

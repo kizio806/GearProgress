@@ -82,6 +82,7 @@ class CraftRestrictionListenerTest {
     when(event.getView()).thenReturn(view);
     when(view.getPlayer()).thenReturn(player);
     when(inv.getResult()).thenReturn(item);
+    when(item.getAmount()).thenReturn(1);
     when(feedback.canBypass(player)).thenReturn(true);
 
     listener.onPrepareCraft(event);
@@ -329,5 +330,50 @@ class CraftRestrictionListenerTest {
 
     verify(event, never()).setResult(null);
     verifyNoInteractions(queryService);
+  }
+
+  @Test
+  @DisplayName("CraftItemEvent ignores non-player whoClicked with valid item")
+  void testCraftItemEventNonPlayerClicker() {
+    CraftItemEvent event = mock(CraftItemEvent.class);
+    HumanEntity viewer = mock(HumanEntity.class);
+    ItemStack item = mock(ItemStack.class);
+
+    when(event.getWhoClicked()).thenReturn(viewer);
+    when(event.getCurrentItem()).thenReturn(item);
+    when(item.getAmount()).thenReturn(1);
+
+    listener.onCraft(event);
+
+    verify(event, never()).setCancelled(true);
+    verifyNoInteractions(feedback, queryService);
+  }
+
+  @Test
+  @DisplayName("CraftItemEvent allows unclassified item")
+  void testCraftItemEventUnclassified() {
+    CraftItemEvent event = mock(CraftItemEvent.class);
+    Player player = mock(Player.class);
+    ItemStack item = mock(ItemStack.class);
+
+    when(event.getWhoClicked()).thenReturn(player);
+    when(event.getCurrentItem()).thenReturn(item);
+    when(item.getAmount()).thenReturn(1);
+    when(item.getType()).thenReturn(Material.DIRT);
+    when(feedback.canBypass(player)).thenReturn(false);
+
+    listener.onCraft(event);
+
+    verify(event, never()).setCancelled(true);
+    verifyNoInteractions(queryService);
+  }
+
+  @Test
+  @DisplayName("Constructor rejects null arguments")
+  void testConstructorNullChecks() {
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new CraftRestrictionListener(null, feedback));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new CraftRestrictionListener(queryService, null));
   }
 }

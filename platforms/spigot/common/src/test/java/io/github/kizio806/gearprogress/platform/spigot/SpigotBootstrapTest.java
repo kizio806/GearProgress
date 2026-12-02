@@ -129,4 +129,21 @@ class SpigotBootstrapTest {
     assertNull(bootstrap.application());
     MockBukkitSetup.clearPlugins();
   }
+
+  @Test
+  @DisplayName("SpigotBootstrap onDisable without onEnable and null constructor checks")
+  void testOnDisableWithoutEnableAndNullChecks() {
+    JavaPlugin plugin = mock(JavaPlugin.class);
+    when(plugin.getLogger()).thenReturn(Logger.getLogger("SpigotBootstrapTest"));
+    BukkitAudiences adventure = mock(BukkitAudiences.class);
+
+    SpigotBootstrap bootstrap = new SpigotBootstrap(plugin, adventure);
+    bootstrap.onDisable();
+    assertNull(bootstrap.application());
+
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new SpigotBootstrap(null, adventure));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new SpigotBootstrap(plugin, null));
+  }
 }

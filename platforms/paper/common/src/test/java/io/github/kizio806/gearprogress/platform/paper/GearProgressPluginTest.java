@@ -172,4 +172,12 @@ class GearProgressPluginTest {
     plugin.onDisable();
     assertNull(plugin.bootstrap());
   }
+
+  @Test
+  @DisplayName("Default and parameterized constructors fail outside PluginClassLoader")
+  void testConstructorsRequirePluginClassLoader() {
+    org.junit.jupiter.api.Assertions.assertThrows(Throwable.class, GearProgressPlugin::new);
+    org.junit.jupiter.api.Assertions.assertThrows(
+        Throwable.class, () -> new GearProgressPlugin(p -> null));
+  }
 }

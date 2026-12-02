@@ -340,4 +340,292 @@ class EquipRestrictionListenerTest {
 
     verify(allowedEvent, never()).setCancelled(true);
   }
+
+  @Test
+  @DisplayName("PlayerInteract handles RIGHT_CLICK_BLOCK, amount <= 0, unclassified, and elytra")
+  void testPlayerInteractAdditionalBranches() {
+    Player player = mock(Player.class);
+    when(feedback.canBypass(player)).thenReturn(false);
+
+    // RIGHT_CLICK_BLOCK with restricted armor
+    PlayerInteractEvent blockClick = mock(PlayerInteractEvent.class);
+    ItemStack chestplate = mock(ItemStack.class);
+    when(blockClick.getAction()).thenReturn(Action.RIGHT_CLICK_BLOCK);
+    when(blockClick.getPlayer()).thenReturn(player);
+    when(blockClick.getItem()).thenReturn(chestplate);
+    when(chestplate.getAmount()).thenReturn(1);
+    when(chestplate.getType()).thenReturn(Material.DIAMOND_CHESTPLATE);
+    TierKey diamondArmor = TierKey.of(EquipmentCategory.ARMOR, "diamond");
+    when(queryService.isActionRestricted(diamondArmor, RestrictionType.EQUIP)).thenReturn(true);
+
+    listener.onPlayerInteract(blockClick);
+    verify(blockClick).setCancelled(true);
+
+    // Item null
+    PlayerInteractEvent nullItemEvent = mock(PlayerInteractEvent.class);
+    when(nullItemEvent.getAction()).thenReturn(Action.RIGHT_CLICK_AIR);
+    when(nullItemEvent.getItem()).thenReturn(null);
+    listener.onPlayerInteract(nullItemEvent);
+    verify(nullItemEvent, never()).setCancelled(true);
+
+    // Item amount <= 0
+    PlayerInteractEvent zeroAmountEvent = mock(PlayerInteractEvent.class);
+    ItemStack zeroItem = mock(ItemStack.class);
+    when(zeroAmountEvent.getAction()).thenReturn(Action.RIGHT_CLICK_AIR);
+    when(zeroAmountEvent.getItem()).thenReturn(zeroItem);
+    when(zeroItem.getAmount()).thenReturn(0);
+
+    listener.onPlayerInteract(zeroAmountEvent);
+    verify(zeroAmountEvent, never()).setCancelled(true);
+
+    // Allowed armor
+    PlayerInteractEvent allowedArmorEvent = mock(PlayerInteractEvent.class);
+    ItemStack ironChestplate = mock(ItemStack.class);
+    when(allowedArmorEvent.getAction()).thenReturn(Action.RIGHT_CLICK_AIR);
+    when(allowedArmorEvent.getPlayer()).thenReturn(player);
+    when(allowedArmorEvent.getItem()).thenReturn(ironChestplate);
+    when(ironChestplate.getAmount()).thenReturn(1);
+    when(ironChestplate.getType()).thenReturn(Material.IRON_CHESTPLATE);
+    when(queryService.isActionRestricted(
+            TierKey.of(EquipmentCategory.ARMOR, "iron"), RestrictionType.EQUIP))
+        .thenReturn(false);
+
+    listener.onPlayerInteract(allowedArmorEvent);
+    verify(allowedArmorEvent, never()).setCancelled(true);
+
+    // Unclassified item
+    PlayerInteractEvent unclassifiedEvent = mock(PlayerInteractEvent.class);
+    ItemStack stick = mock(ItemStack.class);
+    when(unclassifiedEvent.getAction()).thenReturn(Action.RIGHT_CLICK_AIR);
+    when(unclassifiedEvent.getPlayer()).thenReturn(player);
+    when(unclassifiedEvent.getItem()).thenReturn(stick);
+    when(stick.getAmount()).thenReturn(1);
+    when(stick.getType()).thenReturn(Material.STICK);
+
+    listener.onPlayerInteract(unclassifiedEvent);
+    verify(unclassifiedEvent, never()).setCancelled(true);
+
+    // Elytra equip restricted
+    PlayerInteractEvent elytraEvent = mock(PlayerInteractEvent.class);
+    ItemStack elytra = mock(ItemStack.class);
+    when(elytraEvent.getAction()).thenReturn(Action.RIGHT_CLICK_AIR);
+    when(elytraEvent.getPlayer()).thenReturn(player);
+    when(elytraEvent.getItem()).thenReturn(elytra);
+    when(elytra.getAmount()).thenReturn(1);
+    when(elytra.getType()).thenReturn(Material.ELYTRA);
+    TierKey elytraKey = TierKey.of(EquipmentCategory.ELYTRA, "default");
+    when(queryService.isActionRestricted(elytraKey, RestrictionType.EQUIP)).thenReturn(true);
+
+    listener.onPlayerInteract(elytraEvent);
+    verify(elytraEvent).setCancelled(true);
+    verify(feedback).notifyRestricted(player, elytraKey, RestrictionType.EQUIP);
+  }
+
+  @Test
+  @DisplayName(
+      "InventoryClick handles negative hotbar button, null/zero hotbar item, and unclassified cursor")
+  void testInventoryClickHotbarAndCursorEdges() {
+    Player player = mock(Player.class);
+    when(feedback.canBypass(player)).thenReturn(false);
+
+    // Negative hotbar button
+    InventoryClickEvent negHotbarEvent = mock(InventoryClickEvent.class);
+    when(negHotbarEvent.getWhoClicked()).thenReturn(player);
+    when(negHotbarEvent.getSlotType()).thenReturn(InventoryType.SlotType.ARMOR);
+    when(negHotbarEvent.getClick()).thenReturn(ClickType.NUMBER_KEY);
+    when(negHotbarEvent.getHotbarButton()).thenReturn(-1);
+    when(negHotbarEvent.getCursor()).thenReturn(null);
+
+    listener.onInventoryClick(negHotbarEvent);
+    verify(negHotbarEvent, never()).setCancelled(true);
+
+    // Hotbar item with amount <= 0
+    InventoryClickEvent zeroHotbarEvent = mock(InventoryClickEvent.class);
+    org.bukkit.inventory.PlayerInventory playerInv =
+        mock(org.bukkit.inventory.PlayerInventory.class);
+    ItemStack zeroHotbarItem = mock(ItemStack.class);
+    when(zeroHotbarEvent.getWhoClicked()).thenReturn(player);
+    when(zeroHotbarEvent.getSlotType()).thenReturn(InventoryType.SlotType.ARMOR);
+    when(zeroHotbarEvent.getClick()).thenReturn(ClickType.NUMBER_KEY);
+    when(zeroHotbarEvent.getHotbarButton()).thenReturn(1);
+    when(player.getInventory()).thenReturn(playerInv);
+    when(playerInv.getItem(1)).thenReturn(zeroHotbarItem);
+    when(zeroHotbarItem.getAmount()).thenReturn(0);
+
+    listener.onInventoryClick(zeroHotbarEvent);
+    verify(zeroHotbarEvent, never()).setCancelled(true);
+
+    // Unclassified cursor in armor slot
+    InventoryClickEvent stickCursorEvent = mock(InventoryClickEvent.class);
+    ItemStack stick = mock(ItemStack.class);
+    when(stickCursorEvent.getWhoClicked()).thenReturn(player);
+    when(stickCursorEvent.getSlotType()).thenReturn(InventoryType.SlotType.ARMOR);
+    when(stickCursorEvent.getCursor()).thenReturn(stick);
+    when(stickCursorEvent.getClick()).thenReturn(ClickType.LEFT);
+    when(stick.getAmount()).thenReturn(1);
+    when(stick.getType()).thenReturn(Material.STICK);
+
+    listener.onInventoryClick(stickCursorEvent);
+    verify(stickCursorEvent, never()).setCancelled(true);
+  }
+
+  @Test
+  @DisplayName(
+      "InventoryClick shift-click handles zero amount, unclassified, weapons, elytra, and allowed armor")
+  void testInventoryClickShiftClickEdges() {
+    Player player = mock(Player.class);
+    when(feedback.canBypass(player)).thenReturn(false);
+
+    // Shift click null item
+    InventoryClickEvent nullShiftEvent = mock(InventoryClickEvent.class);
+    when(nullShiftEvent.getWhoClicked()).thenReturn(player);
+    when(nullShiftEvent.isShiftClick()).thenReturn(true);
+    when(nullShiftEvent.getCurrentItem()).thenReturn(null);
+
+    listener.onInventoryClick(nullShiftEvent);
+    verify(nullShiftEvent, never()).setCancelled(true);
+
+    // Shift click zero amount
+    InventoryClickEvent zeroShiftEvent = mock(InventoryClickEvent.class);
+    ItemStack zeroItem = mock(ItemStack.class);
+    when(zeroShiftEvent.getWhoClicked()).thenReturn(player);
+    when(zeroShiftEvent.isShiftClick()).thenReturn(true);
+    when(zeroShiftEvent.getCurrentItem()).thenReturn(zeroItem);
+    when(zeroItem.getAmount()).thenReturn(0);
+
+    listener.onInventoryClick(zeroShiftEvent);
+    verify(zeroShiftEvent, never()).setCancelled(true);
+
+    // Shift click unclassified item (stick)
+    InventoryClickEvent stickShiftEvent = mock(InventoryClickEvent.class);
+    ItemStack stick = mock(ItemStack.class);
+    when(stickShiftEvent.getWhoClicked()).thenReturn(player);
+    when(stickShiftEvent.isShiftClick()).thenReturn(true);
+    when(stickShiftEvent.getCurrentItem()).thenReturn(stick);
+    when(stick.getAmount()).thenReturn(1);
+    when(stick.getType()).thenReturn(Material.STICK);
+
+    listener.onInventoryClick(stickShiftEvent);
+    verify(stickShiftEvent, never()).setCancelled(true);
+
+    // Shift click sword (category != ARMOR && category != ELYTRA)
+    InventoryClickEvent swordShiftEvent = mock(InventoryClickEvent.class);
+    ItemStack sword = mock(ItemStack.class);
+    when(swordShiftEvent.getWhoClicked()).thenReturn(player);
+    when(swordShiftEvent.isShiftClick()).thenReturn(true);
+    when(swordShiftEvent.getCurrentItem()).thenReturn(sword);
+    when(sword.getAmount()).thenReturn(1);
+    when(sword.getType()).thenReturn(Material.DIAMOND_SWORD);
+
+    listener.onInventoryClick(swordShiftEvent);
+    verify(swordShiftEvent, never()).setCancelled(true);
+
+    // Shift click elytra restricted
+    InventoryClickEvent elytraShiftEvent = mock(InventoryClickEvent.class);
+    ItemStack elytra = mock(ItemStack.class);
+    when(elytraShiftEvent.getWhoClicked()).thenReturn(player);
+    when(elytraShiftEvent.isShiftClick()).thenReturn(true);
+    when(elytraShiftEvent.getCurrentItem()).thenReturn(elytra);
+    when(elytra.getAmount()).thenReturn(1);
+    when(elytra.getType()).thenReturn(Material.ELYTRA);
+    TierKey elytraKey = TierKey.of(EquipmentCategory.ELYTRA, "default");
+    when(queryService.isActionRestricted(elytraKey, RestrictionType.EQUIP)).thenReturn(true);
+
+    listener.onInventoryClick(elytraShiftEvent);
+    verify(elytraShiftEvent).setCancelled(true);
+    verify(feedback).notifyRestricted(player, elytraKey, RestrictionType.EQUIP);
+
+    // Shift click armor unrestricted
+    InventoryClickEvent allowedArmorEvent = mock(InventoryClickEvent.class);
+    ItemStack allowedArmor = mock(ItemStack.class);
+    TierKey diamondArmor = TierKey.of(EquipmentCategory.ARMOR, "diamond");
+    when(allowedArmorEvent.getWhoClicked()).thenReturn(player);
+    when(allowedArmorEvent.isShiftClick()).thenReturn(true);
+    when(allowedArmorEvent.getCurrentItem()).thenReturn(allowedArmor);
+    when(allowedArmor.getAmount()).thenReturn(1);
+    when(allowedArmor.getType()).thenReturn(Material.DIAMOND_BOOTS);
+    when(queryService.isActionRestricted(diamondArmor, RestrictionType.EQUIP)).thenReturn(false);
+
+    listener.onInventoryClick(allowedArmorEvent);
+    verify(allowedArmorEvent, never()).setCancelled(true);
+  }
+
+  @Test
+  @DisplayName("InventoryDrag handles zero amount, unclassified cursor, and allowed armor")
+  void testInventoryDragEdgeCases() {
+    Player player = mock(Player.class);
+    when(feedback.canBypass(player)).thenReturn(false);
+
+    // Drag with null cursor
+    InventoryDragEvent nullDrag = mock(InventoryDragEvent.class);
+    when(nullDrag.getWhoClicked()).thenReturn(player);
+    when(nullDrag.getRawSlots()).thenReturn(Set.of(5));
+    when(nullDrag.getOldCursor()).thenReturn(null);
+
+    listener.onInventoryDrag(nullDrag);
+    verify(nullDrag, never()).setCancelled(true);
+
+    // Drag with cursor amount <= 0
+    InventoryDragEvent zeroDrag = mock(InventoryDragEvent.class);
+    ItemStack zeroCursor = mock(ItemStack.class);
+    when(zeroDrag.getWhoClicked()).thenReturn(player);
+    when(zeroDrag.getRawSlots()).thenReturn(Set.of(5)); // Helmet slot
+    when(zeroDrag.getOldCursor()).thenReturn(zeroCursor);
+    when(zeroCursor.getAmount()).thenReturn(0);
+
+    listener.onInventoryDrag(zeroDrag);
+    verify(zeroDrag, never()).setCancelled(true);
+
+    // Drag with unclassified cursor (stick)
+    InventoryDragEvent stickDrag = mock(InventoryDragEvent.class);
+    ItemStack stick = mock(ItemStack.class);
+    when(stickDrag.getWhoClicked()).thenReturn(player);
+    when(stickDrag.getRawSlots()).thenReturn(Set.of(5));
+    when(stickDrag.getOldCursor()).thenReturn(stick);
+    when(stick.getAmount()).thenReturn(1);
+    when(stick.getType()).thenReturn(Material.STICK);
+
+    listener.onInventoryDrag(stickDrag);
+    verify(stickDrag, never()).setCancelled(true);
+
+    // Drag with allowed armor
+    InventoryDragEvent allowedDrag = mock(InventoryDragEvent.class);
+    ItemStack ironHelmet = mock(ItemStack.class);
+    TierKey ironKey = TierKey.of(EquipmentCategory.ARMOR, "iron");
+    when(allowedDrag.getWhoClicked()).thenReturn(player);
+    when(allowedDrag.getRawSlots()).thenReturn(Set.of(5));
+    when(allowedDrag.getOldCursor()).thenReturn(ironHelmet);
+    when(ironHelmet.getAmount()).thenReturn(1);
+    when(ironHelmet.getType()).thenReturn(Material.IRON_HELMET);
+    when(queryService.isActionRestricted(ironKey, RestrictionType.EQUIP)).thenReturn(false);
+
+    listener.onInventoryDrag(allowedDrag);
+    verify(allowedDrag, never()).setCancelled(true);
+  }
+
+  @Test
+  @DisplayName("DispenseArmor handles unclassified items")
+  void testDispenseArmorUnclassified() {
+    BlockDispenseArmorEvent event = mock(BlockDispenseArmorEvent.class);
+    Player player = mock(Player.class);
+    ItemStack stick = mock(ItemStack.class);
+
+    when(event.getTargetEntity()).thenReturn(player);
+    when(event.getItem()).thenReturn(stick);
+    when(stick.getAmount()).thenReturn(1);
+    when(stick.getType()).thenReturn(Material.STICK);
+    when(feedback.canBypass(player)).thenReturn(false);
+
+    listener.onDispenseArmor(event);
+    verify(event, never()).setCancelled(true);
+  }
+
+  @Test
+  @DisplayName("Constructor rejects null arguments")
+  void testConstructorNullChecks() {
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new EquipRestrictionListener(null, feedback));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new EquipRestrictionListener(queryService, null));
+  }
 }

@@ -46,4 +46,35 @@ class BukkitEventPublisherTest {
 
     verify(pluginManager).callEvent(any(EquipmentLockEvent.class));
   }
+
+  @Test
+  @DisplayName("publishEnchantmentAllowed validates arguments and executes without error")
+  void testPublishEnchantmentAllowed() {
+    TierKey key = TierKey.of(EquipmentCategory.WEAPONS, "diamond");
+    publisher.publishEnchantmentAllowed(key, true, "Admin");
+    org.mockito.Mockito.verifyNoInteractions(pluginManager);
+  }
+
+  @Test
+  @DisplayName("Null arguments are rejected")
+  void testNullChecks() {
+    TierKey key = TierKey.of(EquipmentCategory.WEAPONS, "diamond");
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new BukkitEventPublisher(null));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class,
+        () -> publisher.publishUnlock(null, UnlockMethod.TIMER, "Admin"));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> publisher.publishUnlock(key, null, "Admin"));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> publisher.publishUnlock(key, UnlockMethod.TIMER, null));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> publisher.publishLock(null, "Admin"));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> publisher.publishLock(key, null));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> publisher.publishEnchantmentAllowed(null, true, "Admin"));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> publisher.publishEnchantmentAllowed(key, true, null));
+  }
 }

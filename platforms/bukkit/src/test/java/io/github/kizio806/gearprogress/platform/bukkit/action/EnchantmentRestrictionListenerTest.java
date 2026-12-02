@@ -360,4 +360,92 @@ class EnchantmentRestrictionListenerTest {
     verify(event, never()).setResult(null);
     verify(feedback, never()).notifyEnchantmentForbidden(player, key);
   }
+
+  @Test
+  @DisplayName("EnchantItemEvent returns immediately for bypassed player")
+  void testEnchantItemBypassed() {
+    EnchantItemEvent event = mock(EnchantItemEvent.class);
+    Player player = mock(Player.class);
+    when(event.getEnchanter()).thenReturn(player);
+    when(feedback.canBypass(player)).thenReturn(true);
+
+    listener.onEnchantItem(event);
+
+    verify(event, never()).setCancelled(true);
+    verifyNoInteractions(queryService);
+  }
+
+  @Test
+  @DisplayName("PrepareAnvil ignores unclassified and allowed results")
+  void testPrepareAnvilUnclassifiedAndAllowed() {
+    PrepareAnvilEvent event = mock(PrepareAnvilEvent.class);
+    AnvilView view = mock(AnvilView.class);
+    Player player = mock(Player.class);
+    ItemStack stick = mock(ItemStack.class);
+    ItemStack allowedItem = mock(ItemStack.class);
+
+    when(event.getView()).thenReturn(view);
+    when(view.getPlayer()).thenReturn(player);
+    when(feedback.canBypass(player)).thenReturn(false);
+
+    // Unclassified stick
+    when(event.getResult()).thenReturn(stick);
+    when(stick.getAmount()).thenReturn(1);
+    when(stick.getType()).thenReturn(Material.STICK);
+    listener.onPrepareAnvil(event);
+    verify(event, never()).setResult(null);
+
+    // Allowed tier item
+    when(event.getResult()).thenReturn(allowedItem);
+    when(allowedItem.getAmount()).thenReturn(1);
+    when(allowedItem.getType()).thenReturn(Material.IRON_SWORD);
+    when(queryService.isEnchantmentForbidden(TierKey.of(EquipmentCategory.WEAPONS, "iron")))
+        .thenReturn(false);
+    listener.onPrepareAnvil(event);
+    verify(event, never()).setResult(null);
+  }
+
+  @Test
+  @DisplayName("PrepareSmithing handles bypassed, null/empty results, and unclassified items")
+  void testPrepareSmithingEdgeCases() {
+    PrepareSmithingEvent event = mock(PrepareSmithingEvent.class);
+    InventoryView view = mock(InventoryView.class);
+    Player player = mock(Player.class);
+
+    when(event.getView()).thenReturn(view);
+    when(view.getPlayer()).thenReturn(player);
+
+    // Bypassed
+    when(feedback.canBypass(player)).thenReturn(true);
+    listener.onPrepareSmithing(event);
+
+    // Not bypassed, null result
+    when(feedback.canBypass(player)).thenReturn(false);
+    when(event.getResult()).thenReturn(null);
+    listener.onPrepareSmithing(event);
+
+    // Amount <= 0
+    ItemStack zeroItem = mock(ItemStack.class);
+    when(zeroItem.getAmount()).thenReturn(0);
+    when(event.getResult()).thenReturn(zeroItem);
+    listener.onPrepareSmithing(event);
+
+    // Unclassified item
+    ItemStack stick = mock(ItemStack.class);
+    when(stick.getAmount()).thenReturn(1);
+    when(stick.getType()).thenReturn(Material.STICK);
+    when(event.getResult()).thenReturn(stick);
+    listener.onPrepareSmithing(event);
+
+    verify(event, never()).setResult(null);
+  }
+
+  @Test
+  @DisplayName("Constructor rejects null arguments")
+  void testConstructorNullChecks() {
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new EnchantmentRestrictionListener(null, feedback));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new EnchantmentRestrictionListener(queryService, null));
+  }
 }

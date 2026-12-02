@@ -68,4 +68,60 @@ class RestrictionQueryServiceTest {
     assertFalse(queryService.isActionRestricted(diamond, RestrictionType.CRAFT));
     assertFalse(queryService.isActionRestricted(diamond, RestrictionType.EQUIP));
   }
+
+  @Test
+  void testUnregisteredTierFailsOpen() {
+    progressionService.initialize().join();
+    TierKey unregistered = TierKey.of(EquipmentCategory.WEAPONS, "unknown");
+
+    assertFalse(queryService.isActionRestricted(unregistered, RestrictionType.CRAFT));
+  }
+
+  @Test
+  void testLockedInProgressionButMissingFromRegistryFailsOpen() {
+    TierKey diamond = TierKey.of(EquipmentCategory.ARMOR, "diamond");
+    registry.register(
+        new EquipmentDefinition(
+            diamond,
+            UnlockCondition.command(),
+            RestrictionPolicy.of(RestrictionType.CRAFT),
+            EnchantmentPolicy.forbidden()));
+    progressionService.initialize().join();
+
+    EquipmentRegistry emptyRegistry = new EquipmentRegistry();
+    RestrictionQueryService mismatchedQueryService =
+        new RestrictionQueryService(progressionService, emptyRegistry);
+
+    assertFalse(mismatchedQueryService.isActionRestricted(diamond, RestrictionType.CRAFT));
+  }
+
+  @Test
+  void testEnchantmentAllowedReturnsFalseForForbidden() {
+    TierKey diamond = TierKey.of(EquipmentCategory.ARMOR, "diamond");
+    registry.register(
+        new EquipmentDefinition(
+            diamond,
+            UnlockCondition.command(),
+            RestrictionPolicy.none(),
+            EnchantmentPolicy.allowed()));
+    progressionService.initialize().join();
+
+    assertFalse(queryService.isEnchantmentForbidden(diamond));
+  }
+
+  @Test
+  void testNullChecks() {
+    TierKey key = TierKey.of(EquipmentCategory.ARMOR, "diamond");
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new RestrictionQueryService(null, registry));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new RestrictionQueryService(progressionService, null));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class,
+        () -> queryService.isActionRestricted(null, RestrictionType.CRAFT));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> queryService.isActionRestricted(key, null));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> queryService.isEnchantmentForbidden(null));
+  }
 }
