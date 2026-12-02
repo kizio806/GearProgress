@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - 'release/**'
+      - 'support/**'
   pull_request:
     branches:
       - main
       - 'release/**'
+      - 'support/**'
   workflow_dispatch:
 
 concurrency:
