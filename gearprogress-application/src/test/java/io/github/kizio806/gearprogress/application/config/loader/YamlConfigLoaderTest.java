@@ -46,6 +46,31 @@ class YamlConfigLoaderTest {
   }
 
   @Test
+  void testPluginSpecDefaultsAndInvalidInterval() {
+    PluginConfigSpec defaults = loader.parsePluginSpec(Map.of());
+    assertEquals(PluginConfigSpec.defaults(), defaults);
+
+    PluginConfigSpec normalized = loader.parsePluginSpec(Map.of("timer-check-interval-ticks", 0));
+    assertEquals(20L, normalized.timerCheckIntervalTicks());
+
+    Map<String, Object> invalidTypes = new java.util.HashMap<>();
+    Map<String, Object> notif = new java.util.HashMap<>();
+    notif.put("broadcast-unlocks", "not-a-bool");
+    notif.put("action-bar-on-blocked", 123);
+    notif.put("chat-message-on-blocked", "no");
+    notif.put("blocked-sound", null);
+    invalidTypes.put("notifications", notif);
+
+    Map<String, Object> bypass = new java.util.HashMap<>();
+    bypass.put("enable-permission-bypass", "not-a-bool");
+    bypass.put("permission", null);
+    invalidTypes.put("bypass", bypass);
+
+    PluginConfigSpec fallback = loader.parsePluginSpec(invalidTypes);
+    assertEquals(PluginConfigSpec.defaults(), fallback);
+  }
+
+  @Test
   void testParseEquipmentSpec() {
     String yaml =
         """
@@ -136,5 +161,116 @@ class YamlConfigLoaderTest {
     StorageConfigSpec defaultStorage = loader.parseStorageSpec(Map.of());
     assertEquals("sqlite", defaultStorage.type());
     assertEquals("data/gearprogress.db", defaultStorage.file());
+  }
+
+  @Test
+  void testLoadResource() throws Exception {
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> loader.loadResource(null));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        java.io.IOException.class, () -> loader.loadResource("/non_existent_resource.yml"));
+
+    Map<String, Object> map = loader.loadResource("/locales/en-US.yml");
+    assertFalse(map.isEmpty());
+  }
+
+  @Test
+  void testParseEquipmentSpecMalformedAndEdgeCases() {
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> loader.parseEquipmentSpec(null));
+
+    String yaml =
+        """
+        schema-version: 1
+        not_a_map_category: "string-value"
+        armor:
+          not_a_map_tier: 12345
+          netherite:
+            unlock-method:
+              type: date
+              value: "2026-12-01T00:00:00Z"
+            allow-enchantments: "not-a-boolean"
+            restrictions: "not-a-map"
+          diamond:
+            unlock-method:
+              invalid: true
+        """;
+
+    Map<String, Object> map = loader.parseMap(yaml);
+    EquipmentConfigSpec spec = loader.parseEquipmentSpec(map);
+
+    assertFalse(spec.categories().containsKey("schema-version"));
+    assertFalse(spec.categories().containsKey("not_a_map_category"));
+    assertTrue(spec.categories().containsKey("armor"));
+
+    var armorTiers = spec.categories().get("armor").tiers();
+    assertFalse(armorTiers.containsKey("not_a_map_tier"));
+    assertTrue(armorTiers.containsKey("netherite"));
+    assertTrue(armorTiers.containsKey("diamond"));
+
+    var netherite = armorTiers.get("netherite");
+    assertEquals("date", netherite.unlockMethodType());
+    assertEquals("2026-12-01T00:00:00Z", netherite.dateValue().orElseThrow());
+    assertTrue(netherite.allowEnchantments()); // fallback default true
+    assertTrue(netherite.restrictions().isEmpty());
+
+    var diamond = armorTiers.get("diamond");
+    assertEquals("always", diamond.unlockMethodType()); // fallback default "always"
+  }
+
+  @Test
+  void testParseStorageSpecDefaultsAndMalformedPool() {
+    // Storage with null type and null file, fallback to defaults
+    Map<String, Object> storageMap = new java.util.HashMap<>();
+    Map<String, Object> subMap = new java.util.HashMap<>();
+    subMap.put("type", null);
+    subMap.put("file", null);
+    subMap.put("pool", Map.of("maximum-pool-size", "not-a-number", "connection-timeout-ms", "bad"));
+    storageMap.put("storage", subMap);
+
+    StorageConfigSpec spec = loader.parseStorageSpec(storageMap);
+    assertEquals("sqlite", spec.type());
+    assertEquals("data/gearprogress.db", spec.file());
+    assertEquals(1, spec.maxPoolSize());
+    assertEquals(5000L, spec.connectionTimeoutMs());
+
+    StorageConfigSpec nonMapPool =
+        loader.parseStorageSpec(Map.of("storage", Map.of("pool", "not-a-map")));
+    assertEquals(1, nonMapPool.maxPoolSize());
+    assertEquals(5000L, nonMapPool.connectionTimeoutMs());
+  }
+
+  @Test
+  void testParseTimersSpecMalformedEntries() {
+    String yaml =
+        """
+        timers:
+          bad_entry: "not-a-map"
+          entry2:
+            paused: "not-a-boolean"
+            accumulated-seconds: "not-a-number"
+        """;
+    Map<String, Object> map = loader.parseMap(yaml);
+    TimersConfigSpec spec = loader.parseTimersSpec(map, Instant.now());
+    assertTrue(spec.pausedStates().isEmpty());
+    assertTrue(spec.accumulatedSeconds().isEmpty());
+  }
+
+  @Test
+  void testParseMapNullKey() {
+    String yaml =
+        """
+        null: "value"
+        valid: "ok"
+        """;
+    Map<String, Object> map = loader.parseMap(yaml);
+    assertFalse(map.containsKey("null"));
+    assertEquals("ok", map.get("valid"));
+  }
+
+  @Test
+  void testNullChecks() {
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> loader.loadFile(null));
   }
 }

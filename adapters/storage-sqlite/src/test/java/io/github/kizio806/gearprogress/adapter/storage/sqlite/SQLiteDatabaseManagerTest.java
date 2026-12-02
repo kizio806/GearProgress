@@ -24,5 +24,27 @@ class SQLiteDatabaseManagerTest {
     try (Connection conn = manager.createConnection()) {
       assertNotNull(conn);
     }
+
+    org.junit.jupiter.api.Assertions.assertEquals(dbFile, manager.databasePath());
+  }
+
+  @Test
+  void testInitializeDatabaseWithoutParentDirectory() throws IOException, SQLException {
+    Path dbFile = Path.of("test-no-parent-temp.db");
+    try {
+      SQLiteDatabaseManager manager = new SQLiteDatabaseManager(dbFile);
+      manager.initialize();
+      assertTrue(Files.exists(dbFile));
+    } finally {
+      Files.deleteIfExists(dbFile);
+      Files.deleteIfExists(Path.of("test-no-parent-temp.db-wal"));
+      Files.deleteIfExists(Path.of("test-no-parent-temp.db-shm"));
+    }
+  }
+
+  @Test
+  void testNullPathRejected() {
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new SQLiteDatabaseManager(null));
   }
 }
