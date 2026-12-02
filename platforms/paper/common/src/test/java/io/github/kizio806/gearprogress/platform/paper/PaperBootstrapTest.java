@@ -65,6 +65,21 @@ class PaperBootstrapTest {
 
     PluginLifecycleEventManager lifecycleManager = mock(PluginLifecycleEventManager.class);
     when(plugin.getLifecycleManager()).thenReturn(lifecycleManager);
+    org.mockito.Mockito.doAnswer(
+            invocation -> {
+              io.papermc.paper.plugin.lifecycle.event.handler.LifecycleEventHandler<
+                      io.papermc.paper.plugin.lifecycle.event.registrar.RegistrarEvent<
+                          io.papermc.paper.command.brigadier.Commands>>
+                  handler = invocation.getArgument(1);
+              RegistrarTestEvent mockEvent = mock(RegistrarTestEvent.class);
+              io.papermc.paper.command.brigadier.Commands mockRegistrar =
+                  mock(io.papermc.paper.command.brigadier.Commands.class);
+              when(mockEvent.registrar()).thenReturn(mockRegistrar);
+              handler.run(mockEvent);
+              return null;
+            })
+        .when(lifecycleManager)
+        .registerEventHandler(any(), any());
 
     PaperBootstrap bootstrap = new PaperBootstrap(plugin);
     bootstrap.onEnable();
@@ -113,13 +128,38 @@ class PaperBootstrapTest {
         .when(lifecycleManager)
         .registerEventHandler(any(), any());
 
-    PaperBootstrap bootstrap = new PaperBootstrap(plugin);
-    bootstrap.onEnable();
-    assertNotNull(bootstrap.application());
+    Plugin mockPapi = mock(Plugin.class);
+    when(mockPapi.isEnabled()).thenReturn(true);
+    MockBukkitSetup.registerPlugin("PlaceholderAPI", mockPapi);
+    try {
+      PaperBootstrap bootstrap = new PaperBootstrap(plugin);
+      bootstrap.onEnable();
+      assertNotNull(bootstrap.application());
 
+      bootstrap.onDisable();
+      assertNull(bootstrap.application());
+    } finally {
+      MockBukkitSetup.registerPlugin("PlaceholderAPI", null);
+    }
+  }
+
+  @Test
+  @DisplayName("PaperBootstrap onDisable without onEnable and null constructor checks")
+  void testOnDisableWithoutEnableAndNullChecks() {
+    JavaPlugin plugin = mock(JavaPlugin.class);
+    when(plugin.getLogger()).thenReturn(Logger.getLogger("PaperBootstrapTest"));
+
+    PaperBootstrap bootstrap = new PaperBootstrap(plugin);
     bootstrap.onDisable();
     assertNull(bootstrap.application());
+
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new PaperBootstrap(null));
   }
 
   private interface PluginLifecycleEventManager extends LifecycleEventManager<Plugin> {}
+
+  private interface RegistrarTestEvent
+      extends io.papermc.paper.plugin.lifecycle.event.registrar.RegistrarEvent<
+          io.papermc.paper.command.brigadier.Commands> {}
 }
