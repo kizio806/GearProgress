@@ -90,4 +90,85 @@ class SQLiteProgressionRepositoryTest {
 
     repo.close();
   }
+
+  @Test
+  void testSaveAllWithMixedEnchantmentsAndBlankUnlockedAt(@TempDir Path tempDir)
+      throws IOException, SQLException {
+    Path dbPath = tempDir.resolve("mixed.db");
+    SQLiteProgressionRepository repo = new SQLiteProgressionRepository(dbPath);
+    repo.initialize();
+
+    Instant now = Instant.parse("2026-11-20T12:00:00Z");
+    TierKey iron = TierKey.of(EquipmentCategory.ARMOR, "iron");
+    TierKey diamond = TierKey.of(EquipmentCategory.ARMOR, "diamond");
+
+    TierProgressState ironState =
+        TierProgressState.initialUnlocked(iron, UnlockMethod.ALWAYS, true, "CONFIG", now);
+    TierProgressState diamondState =
+        TierProgressState.initialLocked(diamond, UnlockMethod.TIMER, false, now);
+
+    repo.saveAll(ProgressionSnapshot.of(Map.of(iron, ironState, diamond, diamondState))).join();
+
+    // Insert a row with blank unlocked_at directly to test blank string handling on load
+    SQLiteDatabaseManager dbManager = new SQLiteDatabaseManager(dbPath);
+    try (var conn = dbManager.createConnection();
+        var stmt = conn.createStatement()) {
+      stmt.execute(
+          "UPDATE gear_progression_state SET unlocked_at = '   ' WHERE category = 'armor' AND tier = 'iron'");
+    }
+
+    ProgressionSnapshot loaded = repo.loadSnapshot().join();
+    assertTrue(loaded.findState(iron).orElseThrow().unlockedAt().isEmpty());
+    assertFalse(loaded.findState(diamond).orElseThrow().allowEnchantments());
+
+    repo.close();
+  }
+
+  @Test
+  void testSaveAllRollsBackOnSqlException(@TempDir Path tempDir) throws IOException, SQLException {
+    Path dbPath = tempDir.resolve("rollback.db");
+    SQLiteProgressionRepository repo = new SQLiteProgressionRepository(dbPath);
+    repo.initialize();
+
+    // Drop the table so saveAll fails with SQLException and exercises rollback
+    SQLiteDatabaseManager dbManager = new SQLiteDatabaseManager(dbPath);
+    try (var conn = dbManager.createConnection();
+        var stmt = conn.createStatement()) {
+      stmt.execute("DROP TABLE gear_progression_state");
+    }
+
+    Instant now = Instant.parse("2026-11-20T12:00:00Z");
+    TierKey iron = TierKey.of(EquipmentCategory.ARMOR, "iron");
+    TierProgressState ironState =
+        TierProgressState.initialUnlocked(iron, UnlockMethod.ALWAYS, true, "CONFIG", now);
+
+    CompletableFuture<Void> failed = repo.saveAll(ProgressionSnapshot.of(Map.of(iron, ironState)));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        java.util.concurrent.CompletionException.class, failed::join);
+
+    repo.close();
+  }
+
+  @Test
+  void testCloseHandlesInterruptedExceptionAndNullChecks(@TempDir Path tempDir)
+      throws IOException, SQLException {
+    Path dbPath = tempDir.resolve("close.db");
+    SQLiteProgressionRepository repo = new SQLiteProgressionRepository(dbPath);
+    repo.initialize();
+
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new SQLiteProgressionRepository(null));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> repo.saveTierState(null));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> repo.saveAll(null));
+
+    Thread.currentThread().interrupt();
+    try {
+      repo.close();
+      assertTrue(Thread.currentThread().isInterrupted());
+    } finally {
+      Thread.interrupted(); // Clear interrupt flag
+    }
+  }
 }

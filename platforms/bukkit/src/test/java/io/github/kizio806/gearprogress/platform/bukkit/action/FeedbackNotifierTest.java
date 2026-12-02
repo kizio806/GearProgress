@@ -162,8 +162,52 @@ class FeedbackNotifierTest {
     verify(audience, org.mockito.Mockito.never()).sendMessage(any(Component.class));
     verify(audience, org.mockito.Mockito.never()).sendActionBar(any(Component.class));
 
-    silentNotifier.notifyEnchantmentForbidden(player, key);
+    Player secondPlayer = mock(Player.class);
+    when(secondPlayer.getUniqueId()).thenReturn(UUID.randomUUID());
+    silentNotifier.notifyEnchantmentForbidden(secondPlayer, key);
     verify(audience, org.mockito.Mockito.never()).sendMessage(any(Component.class));
     verify(audience, org.mockito.Mockito.never()).sendActionBar(any(Component.class));
+  }
+
+  @Test
+  @DisplayName("notifyEnchantmentForbidden throttles rapid subsequent notifications")
+  void testNotifyEnchantmentForbiddenThrottling() {
+    Player player = mock(Player.class);
+    when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+
+    TierKey key = TierKey.of(EquipmentCategory.ARMOR, "diamond");
+    notifier.notifyEnchantmentForbidden(player, key);
+    notifier.notifyEnchantmentForbidden(player, key);
+
+    verify(audience, times(1)).sendMessage(any(Component.class));
+  }
+
+  @Test
+  @DisplayName("playSound handles invalid sound key gracefully")
+  void testPlaySoundInvalidKey() {
+    PluginConfigSpec invalidSoundConfig =
+        new PluginConfigSpec(
+            "en-US", 20L, true, false, false, "INVALID SOUND KEY!", true, "gearprogress.bypass");
+    FeedbackNotifier invalidSoundNotifier =
+        new FeedbackNotifier(invalidSoundConfig, locales, p -> audience);
+
+    Player player = mock(Player.class);
+    when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+
+    assertDoesNotThrow(
+        () ->
+            invalidSoundNotifier.notifyRestricted(
+                player, TierKey.of(EquipmentCategory.ARMOR, "diamond"), RestrictionType.CRAFT));
+  }
+
+  @Test
+  @DisplayName("Constructor rejects null arguments")
+  void testConstructorNullChecks() {
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new FeedbackNotifier(null, locales));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new FeedbackNotifier(config, null));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new FeedbackNotifier(config, locales, null));
   }
 }

@@ -40,27 +40,63 @@ class PaperTaskSchedulerTest {
   }
 
   @Test
-  @DisplayName("runAsync submits task to async scheduler")
+  @DisplayName("runAsync submits and executes task via async scheduler")
   void testRunAsync() {
     AtomicBoolean executed = new AtomicBoolean(false);
+    when(asyncScheduler.runNow(eq(plugin), any()))
+        .thenAnswer(
+            inv -> {
+              java.util.function.Consumer<ScheduledTask> consumer = inv.getArgument(1);
+              consumer.accept(mock(ScheduledTask.class));
+              return mock(ScheduledTask.class);
+            });
+
     scheduler.runAsync(() -> executed.set(true));
 
     verify(asyncScheduler).runNow(eq(plugin), any());
+    org.junit.jupiter.api.Assertions.assertTrue(executed.get());
   }
 
   @Test
-  @DisplayName("scheduleRepeatingAsync schedules repeating task")
+  @DisplayName(
+      "scheduleRepeatingAsync schedules and executes repeating task and supports cancellation")
   void testScheduleRepeatingAsync() {
+    AtomicBoolean executed = new AtomicBoolean(false);
     ScheduledTask mockTask = mock(ScheduledTask.class);
     when(asyncScheduler.runAtFixedRate(
             eq(plugin), any(), eq(100L), eq(200L), eq(TimeUnit.MILLISECONDS)))
-        .thenReturn(mockTask);
+        .thenAnswer(
+            inv -> {
+              java.util.function.Consumer<ScheduledTask> consumer = inv.getArgument(1);
+              consumer.accept(mockTask);
+              return mockTask;
+            });
 
     TaskSchedulerPort.CancellableTask task =
-        scheduler.scheduleRepeatingAsync(() -> {}, Duration.ofMillis(100), Duration.ofMillis(200));
+        scheduler.scheduleRepeatingAsync(
+            () -> executed.set(true), Duration.ofMillis(100), Duration.ofMillis(200));
 
     assertNotNull(task);
+    org.junit.jupiter.api.Assertions.assertTrue(executed.get());
     task.cancel();
     verify(mockTask).cancel();
+  }
+
+  @Test
+  @DisplayName("Null arguments are rejected")
+  void testNullChecks() {
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> new PaperTaskScheduler(null));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class, () -> scheduler.runAsync(null));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class,
+        () -> scheduler.scheduleRepeatingAsync(null, Duration.ZERO, Duration.ofSeconds(1)));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class,
+        () -> scheduler.scheduleRepeatingAsync(() -> {}, null, Duration.ofSeconds(1)));
+    org.junit.jupiter.api.Assertions.assertThrows(
+        NullPointerException.class,
+        () -> scheduler.scheduleRepeatingAsync(() -> {}, Duration.ZERO, null));
   }
 }
