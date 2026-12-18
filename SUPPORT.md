@@ -38,7 +38,7 @@ For configuration help, SMP progression design ideas, or general discussion, par
 
 Active bugfixes and patch releases are supported across our multi-version branches:
 
-| Minecraft Line | Supported Minecraft Versions | Server Platforms | Git Branch | Java Baseline |
-|---|---|---|---|---|
-| **Minecraft 26.x** | 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | Paper, Purpur, Folia, Spigot, CraftBukkit | [`main`](https://github.com/kizio806/GearProgress) | Java 25 |
-| **Minecraft 1.21.x (LTS)** | 1.21–1.21.11 | Paper, Purpur, Folia, Spigot, CraftBukkit | [`support/mc-1.21.x`](https://github.com/kizio806/GearProgress/tree/support/mc-1.21.x) | Java 21 |
+| Minecraft Line | Supported Minecraft Versions | Support Tier | Server Platforms | Git Branch | Java Baseline |
+|---|---|---|---|---|---|
+| **Minecraft 26.x** | **26.4, 26.4.1** (MAIN); 26.1, 26.1.1, 26.1.2, 26.2, 26.3 (SUPPORT) | MAIN / SUPPORT | Paper, Purpur, Folia, Spigot, CraftBukkit | [`main`](https://github.com/kizio806/GearProgress) | Java 25 |
+| **Minecraft 1.21.x (LTS)** | 1.21–1.21.11 | SUPPORT | Paper, Purpur, Folia, Spigot, CraftBukkit | [`support/mc-1.21.x`](https://github.com/kizio806/GearProgress/tree/support/mc-1.21.x) | Java 21 |

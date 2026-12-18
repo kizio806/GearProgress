@@ -62,9 +62,9 @@ public final class MockBukkitSetup {
                       case "getConsoleSender" -> consoleSender;
                       case "getLogger" -> Logger.getLogger("MockServer");
                       case "getName" -> "MockServer";
-                      case "getVersion" -> "26.3.264";
-                      case "getMinecraftVersion" -> "26.3";
-                      case "getBukkitVersion" -> "26.3-R0.1-SNAPSHOT";
+                      case "getVersion" -> "26.4.1.74";
+                      case "getMinecraftVersion" -> "26.4.1";
+                      case "getBukkitVersion" -> "26.4.1-R0.1-SNAPSHOT";
                       case "getOnlinePlayers" -> List.copyOf(ONLINE_PLAYERS.values());
                       case "getWorlds" -> List.copyOf(worlds.values());
                       case "getWorld" ->

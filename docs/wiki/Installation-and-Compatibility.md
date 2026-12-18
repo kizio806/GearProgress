@@ -6,7 +6,7 @@ This document provides detailed setup instructions and server platform compatibi
 
 ## 🗺️ Compatibility Matrix
 
-GearProgress supports modern Minecraft servers running **26.1.x, 26.2, and 26.3**:
+GearProgress supports modern Minecraft servers running **26.4 / 26.4.1 (MAIN)** and **26.1.x, 26.2, 26.3 (SUPPORT)** (with **1.21.x** supported on `support/mc-1.21.x`):
 
 | Server Software | Distribution Artifact | Scheduling Integration | Adventure Engine | Status |
 |---|---|---|---|:---:|

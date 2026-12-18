@@ -6,7 +6,7 @@ This guide details how to install and configure **GearProgress** on modern Minec
 
 ## System Requirements
 
-- **Minecraft Server:** Paper, Purpur, Folia, or Spigot 26.1.x, 26.2, or 26.3.
+- **Minecraft Server:** Paper, Purpur, Folia, or Spigot **26.4 / 26.4.1 (MAIN)**, or **26.1.x, 26.2, 26.3 (SUPPORT)** (for **1.21.x**, use `support/mc-1.21.x`).
 - **Java Runtime:** Java 25 minimum (`java -version`).
 - **Permissions Plugin:** Any standard Bukkit/Vault permissions manager (LuckPerms recommended).
 - *(Optional)* [PlaceholderAPI](https://placeholderapi.com/) for scoreboard, tab, and menu placeholders.

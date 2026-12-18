@@ -10,8 +10,8 @@ Usage:
     [--keep-workdir]
 
 Example:
-  ./scripts/probe-minecraft-versions.sh --versions "26.1,26.1.1,26.1.2,26.2,26.3"
-  ./scripts/probe-minecraft-versions.sh --versions "26.3" --tasks "verifyCompatibilityMatrix check"
+  ./scripts/probe-minecraft-versions.sh --versions "26.1,26.1.1,26.1.2,26.2,26.3,26.4,26.4.1"
+  ./scripts/probe-minecraft-versions.sh --versions "26.4.1" --tasks "verifyCompatibilityMatrix check"
 USAGE
 }
 

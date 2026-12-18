@@ -30,7 +30,7 @@ GearProgress is an enterprise-grade progressive equipment unlocking engine for M
    - Every release compiles **exactly two distribution JARs**:
      - `gearprogress-<base>-<range>-paper-purpur-folia.jar`
      - `gearprogress-<base>-<range>-spigot-bukkit.jar`
-   - Governed by strict Semantic Versioning (`MAJOR.MINOR.PATCH+mc<RANGE>`, e.g. `1.1.0+mc26.x`).
+   - Governed by strict Semantic Versioning (`MAJOR.MINOR.PATCH+mc<RANGE>`, e.g. `1.0.0+mc26.x`).
 
 ---
 
@@ -40,7 +40,7 @@ Development occurs on `main` and dedicated support branches covering supported M
 
 | Branch | Minecraft Line | Supported Server Platforms | Java Baseline | Status |
 |---|---|---|---|---|
-| **`main`** | 26.x | Paper, Purpur, Folia, Spigot, CraftBukkit 26.1.x–26.3 | **Java 25** | Active Development |
+| **`main`** | 26.x | Paper, Purpur, Folia, Spigot, CraftBukkit **26.4 / 26.4.1 (MAIN)**, 26.1.x–26.3 (SUPPORT) | **Java 25** | Active Development |
 | **`support/mc-1.21.x`** | 1.21.x | Paper, Purpur, Folia, Spigot, CraftBukkit 1.21–1.21.11 | **Java 21** | Long-Term Support |
 
 ---
