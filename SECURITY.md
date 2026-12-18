@@ -21,7 +21,7 @@ Please report privately via GitHub Security Advisories or direct maintainer cont
 - **Maintainer Contact:** `kizio.contact@gmail.com`
 
 When reporting, please include:
-- Affected plugin version (e.g. `1.1.1+mc26.x`)
+- Affected plugin version (e.g. `1.0.0+mc26.x`)
 - Distribution JAR used (`paper-purpur-folia` or `spigot-bukkit`)
 - Server software and exact build (e.g. `Paper 26.4.1 build 74`, `Folia 26.2 build 135`)
 - Detailed step-by-step reproduction instructions

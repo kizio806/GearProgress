@@ -35,7 +35,7 @@ Download the latest production JAR corresponding to your server platform from [G
 ### 2. Install to Plugins Directory
 Copy the downloaded JAR file into your server's `plugins/` directory:
 ```bash
-cp gearprogress-1.1.1-mc26.x-paper-purpur-folia.jar /path/to/server/plugins/
+cp gearprogress-1.0.0-mc26.x-paper-purpur-folia.jar /path/to/server/plugins/
 ```
 
 ### 3. Start the Server

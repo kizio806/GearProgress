@@ -30,7 +30,7 @@ GearProgress is an enterprise-grade progressive equipment unlocking engine for M
    - Every release compiles **exactly two distribution JARs**:
      - `gearprogress-<base>-<range>-paper-purpur-folia.jar`
      - `gearprogress-<base>-<range>-spigot-bukkit.jar`
-   - Governed by strict Semantic Versioning (`MAJOR.MINOR.PATCH+mc<RANGE>`, e.g. `1.1.0+mc26.x`).
+   - Governed by strict Semantic Versioning (`MAJOR.MINOR.PATCH+mc<RANGE>`, e.g. `1.0.0+mc26.x`).
 
 ---
 
