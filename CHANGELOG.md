@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1+mc26.x] - 2026-12-18
+
+### Added
+- Added **Minecraft 26.4** and **26.4.1** (**MAIN**) compatibility on the active `mc26.x` line using Paper API `26.4.1.build.74-alpha` and Spigot API `26.4.1-R0.1-SNAPSHOT`.
+- Preserved **SUPPORT** compatibility for **26.1.x**, **26.2**, and **26.3** within the unified `mc26.x` distribution (`api-version: '26.1'`, Java 25), and **1.21.x** on `support/mc-1.21.x`.
+
+### Changed
+- Updated dependency verification metadata (`gradle/verification-metadata.xml`), release workflows, compatibility matrices, and documentation to reflect `26.4` and `26.4.1` as MAIN targets.
+
+## [1.1.0+mc26.x] - 2026-11-28
+
 - Ported the active `main` line to Minecraft 26.1.x, 26.2, and 26.3.
 - Raised the active runtime and compilation baseline to Java 25.
 - Preserved the 1.21.x line on `support/mc-1.21.x`.

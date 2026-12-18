@@ -11,7 +11,7 @@ This document contains the official description markdown and release metadata fo
 ```markdown
 # ⚔️ GearProgress
 
-**GearProgress** is a progressive equipment gating engine for modern Minecraft servers. Built for **Paper**, **Purpur**, **Folia**, and **Spigot** servers running Minecraft **26.1.x, 26.2, and 26.3**!
+**GearProgress** is a progressive equipment gating engine for modern Minecraft servers. Built for **Paper**, **Purpur**, **Folia**, and **Spigot** servers running Minecraft **26.4 / 26.4.1 (MAIN)** and **26.1.x, 26.2, 26.3 (SUPPORT)**!
 
 Pace your SMP season, RPG progression, or competitive server by unlocking armor, weapons, tools, shields, and elytra automatically over time or via admin commands.
 
@@ -34,8 +34,8 @@ Pace your SMP season, RPG progression, or competitive server by unlocking armor,
 
 | Distribution File | Server Software | Minecraft Version |
 |---|---|:---:|
-| `gearprogress-<version>-paper-purpur-folia.jar` | **Paper**, **Purpur**, **Folia** | **26.1.x, 26.2, 26.3** |
-| `gearprogress-<version>-spigot-bukkit.jar` | **Spigot**, **CraftBukkit** | **26.1.x, 26.2, 26.3** |
+| `gearprogress-<version>-paper-purpur-folia.jar` | **Paper**, **Purpur**, **Folia** | **26.1.x, 26.2, 26.3, 26.4, 26.4.1** |
+| `gearprogress-<version>-spigot-bukkit.jar` | **Spigot**, **CraftBukkit** | **26.1.x, 26.2, 26.3, 26.4, 26.4.1** |
 
 > Install **only one** matching JAR in your server's `plugins/` folder! Requires **Java 25**.
 ```

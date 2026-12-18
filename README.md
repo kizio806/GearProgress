@@ -11,7 +11,7 @@
 [![Platform: Folia](https://img.shields.io/badge/Platform-Folia%2026.x-cyan)](https://papermc.io/software/folia)
 [![Platform: Spigot](https://img.shields.io/badge/Platform-Spigot%2026.x-orange)](https://www.spigotmc.org/)
 
-**GearProgress** is a high-performance progressive equipment unlocking engine for modern Minecraft servers. It supports **Paper**, **Purpur**, **Folia**, and **Spigot** networks running Minecraft **26.1.x through 26.3**, allowing administrators to pace SMP seasons, RPG progression, and competitive gameplay by gating armor, tools, weapons, shields, and elytra behind configurable timers, dates, or administrator commands.
+**GearProgress** is a high-performance progressive equipment unlocking engine for modern Minecraft servers. It supports **Paper**, **Purpur**, **Folia**, and **Spigot** networks running Minecraft **26.4 / 26.4.1 (MAIN)** as well as **26.1.x, 26.2, and 26.3 (SUPPORT)** (with **1.21.x** supported on `support/mc-1.21.x`), allowing administrators to pace SMP seasons, RPG progression, and competitive gameplay by gating armor, tools, weapons, shields, and elytra behind configurable timers, dates, or administrator commands.
 
 ---
 
@@ -97,8 +97,8 @@ GearProgress targets **Java 25** for server execution, governed by our synchroni
 
 | Distribution JAR | Target Server Families | Minecraft Compatibility | Notes |
 | :--- | :--- | :---: | :--- |
-| **`gearprogress-<base>-<range>-paper-purpur-folia.jar`** | **Paper**, **Purpur**, **Folia** | **26.1.x – 26.3** (`mc26.x`) | Native Brigadier command trees, Folia regional scheduling, and native Adventure MiniMessage. |
-| **`gearprogress-<base>-<range>-spigot-bukkit.jar`** | **Spigot**, **CraftBukkit** | **26.1.x – 26.3** (`mc26.x`) | Dedicated BukkitScheduler tasks, classic Bukkit command routing, tab completion, and relocated Adventure BukkitAudiences. |
+| **`gearprogress-<base>-<range>-paper-purpur-folia.jar`** | **Paper**, **Purpur**, **Folia** | **26.4 / 26.4.1 (MAIN)**, 26.1.x–26.3 (SUPPORT) (`mc26.x`) | Native Brigadier command trees, Folia regional scheduling, and native Adventure MiniMessage. |
+| **`gearprogress-<base>-<range>-spigot-bukkit.jar`** | **Spigot**, **CraftBukkit** | **26.4 / 26.4.1 (MAIN)**, 26.1.x–26.3 (SUPPORT) (`mc26.x`) | Dedicated BukkitScheduler tasks, classic Bukkit command routing, tab completion, and relocated Adventure BukkitAudiences. |
 
 > [!IMPORTANT]
 > Install **exactly one** matching JAR in your server's `plugins/` directory.
@@ -108,7 +108,7 @@ GearProgress targets **Java 25** for server execution, governed by our synchroni
 ## 📥 Installation & Quick Start
 
 ### 1. Prerequisites
-- Minecraft server running **Paper/Purpur/Folia or Spigot 26.1.x, 26.2, or 26.3**.
+- Minecraft server running **Paper/Purpur/Folia or Spigot 26.4 / 26.4.1 (MAIN)**, or **26.1.x, 26.2, 26.3 (SUPPORT)** (use `support/mc-1.21.x` for **1.21.x**).
 - **Java 25 runtime** or higher (`java -version`).
 - *(Optional)* [PlaceholderAPI](https://placeholderapi.com/) for scoreboard and tab list integration.
 
