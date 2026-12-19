@@ -38,7 +38,6 @@ val shadowJar =
         isReproducibleFileOrder = true
 
         relocate("org.yaml.snakeyaml", "io.github.kizio806.gearprogress.libs.snakeyaml")
-        relocate("org.sqlite", "io.github.kizio806.gearprogress.libs.sqlite")
 
         manifest {
             attributes(
