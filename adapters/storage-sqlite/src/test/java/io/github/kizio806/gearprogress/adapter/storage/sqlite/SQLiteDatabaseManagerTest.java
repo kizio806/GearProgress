@@ -1,5 +1,6 @@
 package io.github.kizio806.gearprogress.adapter.storage.sqlite;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -7,7 +8,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -21,8 +24,21 @@ class SQLiteDatabaseManagerTest {
     manager.initialize();
     assertTrue(Files.exists(dbFile));
 
-    try (Connection conn = manager.createConnection()) {
+    try (Connection conn = manager.createConnection();
+        Statement stmt = conn.createStatement()) {
       assertNotNull(conn);
+      try (ResultSet rs = stmt.executeQuery("PRAGMA foreign_keys;")) {
+        assertTrue(rs.next());
+        assertEquals(1, rs.getInt(1));
+      }
+      try (ResultSet rs = stmt.executeQuery("PRAGMA busy_timeout;")) {
+        assertTrue(rs.next());
+        assertEquals(5000, rs.getInt(1));
+      }
+      try (ResultSet rs = stmt.executeQuery("PRAGMA synchronous;")) {
+        assertTrue(rs.next());
+        assertEquals(1, rs.getInt(1)); // NORMAL = 1
+      }
     }
 
     org.junit.jupiter.api.Assertions.assertEquals(dbFile, manager.databasePath());
