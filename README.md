@@ -41,7 +41,7 @@
   - `pickup`: Prevents vacuuming up locked items dropped on the ground.
   - `inventory-move`: Prevents moving locked items between containers and player inventories.
 - 🔮 **Tier-by-Tier Enchantment Gating:** Allow basic gear early while delaying overpowered enchantments (e.g. Diamond tier usable on Day 3, but enchantments blocked until Day 7).
-- ⚡ **Native Folia Regional Threading:** Thread-safe execution using Folia's `RegionTaskScheduler` and `GlobalRegionScheduler` with zero static singletons or main-thread stalls.
+- ⚡ **Regional & Async Threading:** Thread-safe execution using Paper's `AsyncScheduler` for background progression evaluation with zero static singletons or main-thread stalls.
 - 💾 **Asynchronous SQLite WAL Persistence:** Database write operations are serialized on a dedicated background thread (`SingleWriterPersistenceExecutor`) with Write-Ahead Logging (`WAL`), eliminating `SQLITE_BUSY` errors.
 - 🎨 **Adventure MiniMessage Localization:** Ships with native English (`en-US`) and Polish (`pl-PL`) message bundles, featuring modern colors, gradients, and hover tooltips.
 - 📊 **PlaceholderAPI & Interactive GUI:** Exposes comprehensive progression placeholders and includes an interactive chest GUI overview (`/gearprogress gui`).
@@ -200,7 +200,7 @@ armor:
 ## 🛠️ Building from Source
 
 ### Prerequisites
-- JDK 21 or higher (Eclipse Temurin recommended)
+- JDK 25 or higher (Eclipse Temurin recommended)
 - Git & Bash
 
 ### Build & Verification Commands

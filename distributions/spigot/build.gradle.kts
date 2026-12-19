@@ -50,7 +50,6 @@ val shadowJar =
         }
         relocate("net.kyori", "io.github.kizio806.gearprogress.lib.kyori")
         relocate("org.yaml.snakeyaml", "io.github.kizio806.gearprogress.libs.snakeyaml")
-        relocate("org.sqlite", "io.github.kizio806.gearprogress.libs.sqlite")
         from(rootProject.file("LICENSE")) {
             into("META-INF")
             rename { "LICENSE.txt" }

@@ -62,30 +62,23 @@ public final class SQLiteDatabaseManager {
               PRIMARY KEY (category, tier)
           );
           """);
-
-      statement.execute(
-          """
-          CREATE TABLE IF NOT EXISTS gear_progression_audit (
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-              category TEXT NOT NULL,
-              tier TEXT NOT NULL,
-              transition_type TEXT NOT NULL,
-              operator TEXT,
-              reason TEXT,
-              timestamp TEXT NOT NULL
-          );
-          """);
     }
   }
 
   /**
-   * Creates a new connection to the SQLite database.
+   * Creates a new connection to the SQLite database with connection-scoped PRAGMAs applied.
    *
    * @return connection instance
    * @throws SQLException on connection failure
    */
   public Connection createConnection() throws SQLException {
-    return DriverManager.getConnection(jdbcUrl);
+    Connection connection = DriverManager.getConnection(jdbcUrl);
+    try (Statement statement = connection.createStatement()) {
+      statement.execute("PRAGMA foreign_keys = ON;");
+      statement.execute("PRAGMA busy_timeout = 5000;");
+      statement.execute("PRAGMA synchronous = NORMAL;");
+    }
+    return connection;
   }
 
   public Path databasePath() {
